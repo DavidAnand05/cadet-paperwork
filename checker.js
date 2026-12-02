@@ -245,8 +245,10 @@
         findings = checkText(units, { memo: false });
       } else { status("Upload a Word file (.docx) or a fillable PDF (.pdf)."); return; }
       render(file.name, findings);
+      window.track && window.track("check-" + ext); window.track && window.track(findings.some(f => f.lvl === "bad") ? "check-found-corrections" : "check-clean");
       status("");
     } catch (err) {
+      window.track && window.track("check-failed");
       status("The site could not read " + file.name + ": " + err.message + " If the file is password protected, remove the password and try again.");
     }
   }

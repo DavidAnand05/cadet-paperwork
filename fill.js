@@ -139,7 +139,7 @@
       const bytes = await window.Safe.fetchVerified(f.url);
       if (my !== loadToken) return;
       await load({ name: f.name, arrayBuffer: async () => bytes }, { def: f.def, preset: f.preset, token: my, builtin: true });
-    } catch (err) { status("The site could not load the form: " + err.message + " Reload the page and try again."); }
+    } catch (err) { window.track && window.track(/integrity/.test(err.message) ? "form-refused-integrity" : "form-load-failed"); status("The site could not load the form: " + err.message + " Reload the page and try again."); }
   }
 
   async function load(file, opts = {}) {
@@ -163,6 +163,8 @@
       if (my !== loadToken) return;
       const def = opts.def ? DEFS[opts.def] : detectDef(raw);
       current = { kind, name: file.name, bytes, def, builtin: !!opts.builtin, items: buildItems(raw, def) };
+      current.label = opts.builtin ? "form-" + (opts.def || "other") : "upload-" + kind;
+      window.track && window.track(current.label);
       if (kind === "acro" && boxes) window.FormPreview.show(bytes, boxes).then(() => { if (current && current.bytes === bytes) syncPreview(); });
       else if (kind === "xfa") window.FormPreview.showXfa(bytes, boxes).then(() => { if (current && current.bytes === bytes) syncPreview(); });
       else window.FormPreview.message("Word templates fill without a preview. Your download keeps the template's layout.");
@@ -624,8 +626,10 @@
       const name = current.name.replace(/\.(pdf|docx)$/i, "") + "_completed." + ext;
       const result = await window.saveFile(blob, name);
       if (result === "declined") { out.textContent = "Download canceled."; return; }
+      window.track && window.track("download-" + current.label);
       out.textContent = "Downloaded " + name + ". " + (current.def && current.def.output && /Acrobat/.test(current.def.output) ? "Open it in Adobe Acrobat or Reader, " : "Open it, ") + "proofread it and sign it.";
     } catch (err) {
+      window.track && window.track("download-failed-" + current.label);
       out.textContent = "The download failed: " + err.message + " Reload the page and try again.";
     }
   });

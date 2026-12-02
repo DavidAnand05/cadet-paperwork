@@ -121,6 +121,7 @@
 
   /* ---------- Paperwork tabs ---------- */
   function showDoc(doc) {
+    window.track && window.track("tab-" + doc);
     $$(".doc-tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.doc === doc)));
     $$(".doc-view").forEach(v => { v.hidden = v.id !== "doc-" + doc; });
     window.autoGrow();
@@ -205,6 +206,7 @@
     const f = e.target.files[0]; if (!f) return;
     const bytes = await f.arrayBuffer(), type = window.Safe.imageType(bytes);
     e.target.value = "";
+    window.track && window.track(type ? "patch-upload" : "patch-rejected");
     if (!type) { $("#patchHint").textContent = "That file is not a PNG or JPEG image. Choose a PNG or JPEG of your squadron patch."; return; }
     patchUpload = { bytes, type, url: URL.createObjectURL(new Blob([bytes], { type })), name: f.name };
     renderSmall(); renderPreview();
@@ -348,6 +350,7 @@
   const STEPS = 5;
   function goStep(n) {
     S.step = Math.max(0, Math.min(STEPS - 1, n)); save();
+    window.track && window.track("memo-step-" + (S.step + 1));
     $$(".step").forEach(el => { el.hidden = Number(el.dataset.step) !== S.step; });
     $$(".stepper button").forEach(b => {
       const k = Number(b.dataset.step);
@@ -386,10 +389,12 @@
       const out = kind === "pdf" ? await MFR.exportPdf(S, patch) : await MFR.exportDocx(S, "assets/mfr-template.docx", patch);
       const result = await window.saveFile(out.blob, out.name);
       if (result === "declined") { status.textContent = "Download canceled."; return; }
+      window.track && window.track("download-memo-" + kind); window.track && window.track("memo-type-" + S.type);
       status.textContent = kind === "pdf"
         ? "Downloaded " + out.name + ". Open it in Adobe Acrobat or Reader, proofread it and select the signature box above your name to sign."
         : "Downloaded " + out.name + ". Open it in Word to check it, then save it as a PDF and sign it.";
     } catch (e) {
+      window.track && window.track("download-failed-memo");
       status.textContent = "Download failed: " + e.message + " Reload the page and try again.";
     }
   }
@@ -436,6 +441,7 @@
   window.MFRApp = {
     hasDraft: () => S.paras.some(p => p.text.trim()) || !!S.subject.trim(),
     loadExample(ex) {
+      window.track && window.track("example-" + ex.type);
       const base = freshState(ex.type);
       S = Object.assign(base, JSON.parse(JSON.stringify(ex.state)));
       S.paras = S.paras.map((p, i) => Object.assign({ sub: false, prompt: (TYPES[ex.type].prompts[i] || "Paragraph text") }, p));

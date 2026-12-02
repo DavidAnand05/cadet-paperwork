@@ -327,6 +327,46 @@ async def run(browser, out, label):
     await ctx.close()
     return fails
 
+async def run_counts(browser, label):
+    """Usage counts: with a code set, the site sends only event names to GoatCounter, never typed text."""
+    fails = []
+    ctx = await browser.new_context(viewport={"width": 1400, "height": 900}, accept_downloads=True)
+    await ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', { get: () => false })")
+    pg = await ctx.new_page()
+    sent = []
+    async def site(route):
+        path = route.request.url.split("cadet.test/", 1)[1].split("?")[0] or "index.html"
+        body = open(os.path.join(ROOT, path), "rb").read()
+        if path == "site-config.js": body = body.replace(b'goatcounter: ""', b'goatcounter: "smoketest"')
+        if path == "index.html": body = re.sub(rb"https://[a-z0-9-]+\.goatcounter\.com", b"https://smoketest.goatcounter.com", body)
+        await route.fulfill(body=body, content_type={"html": "text/html", "js": "text/javascript", "css": "text/css"}.get(path.rsplit(".", 1)[-1]))
+    async def counter(route):
+        sent.append(route.request.url); await route.fulfill(status=200, body="")
+    await ctx.route("https://cadet.test/**", site)
+    await ctx.route("https://smoketest.goatcounter.com/**", counter)
+    blocked = []
+    pg.on("console", lambda m: blocked.append(m.text) if "Content Security Policy" in m.text else None)
+    def ok(cond, msg):
+        print(("  ok   " if cond else "  FAIL ") + msg)
+        if not cond: fails.append(msg)
+    await pg.goto("https://cadet.test/")
+    secret = "Zebra Secret Subject"
+    await pg.evaluate("window.MFRApp.showDoc('fill')")
+    await pg.click("#formChoices .choice:has-text('311')")
+    await wait_js(pg, "document.querySelector('#fillStatus').textContent.startsWith('AFCW IMT 311')")
+    await pg.fill("#fillFields input >> nth=0", secret)
+    async with pg.expect_download():
+        await pg.click("#fillDownload")
+    await pg.wait_for_timeout(500)
+    events = [dict(x.split("=", 1) for x in u.split("?", 1)[1].split("&")) for u in sent]
+    names = [e.get("p") for e in events]
+    ok(any(n and n.startswith("%2F") or n == "/" for n in names) and "tab-fill" in names and "form-form311" in names and "download-form-form311" in names,
+       "usage counts send a page view and events (%s)" % ", ".join(sorted(set(n for n in names if n))))
+    ok(not any("zebra" in u.lower() or "secret" in u.lower() for u in sent), "usage counts never include typed text")
+    ok(not blocked, "the security policy allows the counter" + (": " + blocked[0] if blocked else ""))
+    await ctx.close()
+    return fails
+
 async def main():
     srv = serve()
     out = tempfile.mkdtemp()
@@ -338,6 +378,7 @@ async def main():
             print(name)
             b = await getattr(p, name).launch()
             fails += [name + ": " + f for f in await run(b, out, name)]
+            fails += [name + ": " + f for f in await run_counts(b, name)]
             await b.close()
     srv.shutdown()
     print("\nAll checks passed." if not fails else f"\n{len(fails)} check(s) failed.")

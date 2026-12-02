@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://cadet-paperwork.goatcounter.com; font-src 'self' data:; connect-src 'self' https://cadet-paperwork.goatcounter.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cadet Paperwork Builder</title>
@@ -336,9 +336,11 @@
 
 <footer class="site-foot">
   <p>Unofficial cadet tool, not endorsed by the U.S. Air Force Academy (USAFA) or the Department of the Air Force. Always check your document against DAFH 33-337, <em>The Tongue and Quill</em>, and your squadron's guidance. Do not enter classified information, CUI or personally identifiable information (PII) beyond your own name.</p>
+  <p>The site counts visits and which tools and forms are used, so it can improve. It uses no cookies and never sends what you type or upload.</p>
 </footer>
 
 <script src="site-config.js"></script>
+<script src="analytics.js"></script>
 <script src="assets/jszip.min.js"></script>
 <script src="assets/pdf-lib.min.js"></script>
 <script src="asset-hashes.js"></script>
