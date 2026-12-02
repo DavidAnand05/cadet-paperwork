@@ -14,7 +14,8 @@ from pypdf import PdfReader
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(ROOT, "tests", "fixtures")
 PORT = 8765
-URL = f"http://localhost:{PORT}/"
+# Set SMOKE_URL to test the live site instead, e.g. SMOKE_URL=https://davidanand05.github.io/cadet-paperwork/
+URL = os.environ.get("SMOKE_URL") or f"http://localhost:{PORT}/"
 
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
