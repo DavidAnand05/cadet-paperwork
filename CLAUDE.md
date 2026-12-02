@@ -25,7 +25,7 @@ A free, public, unofficial website that helps U.S. Air Force Academy cadets writ
 
 | File | Purpose |
 |---|---|
-| `index.html` | The page: four tabs (Write a memorandum, Fill a form, Check paperwork, Feedback). An inline head script sets `data-theme` before the page draws. |
+| `index.html` | The page: four tabs (Write a memorandum, Fill a form, Check paperwork, Feedback). A Content Security Policy meta tag allows only the site's own scripts (no inline scripts, no outside connections). `theme-init.js` in the head sets `data-theme` before the page draws and hides the page if another site frames it. |
 | `styles.css` | All styles. Design tokens at the top, with a dark theme on `:root[data-theme="dark"]`. Design concept "the correspondence desk" (made with the frontend-design skill): a quiet Bond canvas (#F3F5F8) where the memorandum page is the only raised object; Ink Navy #0B1F3A, Ultramarine #1B4DB1 (letterhead ink), Academy Silver #C3CAD4. Public Sans for the interface, Source Serif 4 (vendored, OFL in `assets/fonts/`) for titles. Numbered stepper because the steps are a real sequence; Next names the next step; Tongue and Quill tips sit as margin notes. Avoid all-caps labels and identical card-and-shadow panels. |
 | `app.js` | Memorandum builder: 5 steps (Purpose, Recipient, You, Content, Review), state in localStorage (`cadet-mfr-builder-v1`), review checks, export, phone preview sheet. Exposes `window.MFRApp`. |
 | `mfr-docx.js` | `MFR.buildBlocks(state)` builds the memorandum as neutral lines, used by the live preview and both exports. `MFR.exportDocx` writes them into the letterhead template; `MFR.exportPdf` draws the same layout with pdf-lib and adds digital signature fields above the author's and approver's signature blocks. |
@@ -36,6 +36,8 @@ A free, public, unofficial website that helps U.S. Air Force Academy cadets writ
 | `checker.js` | Check paperwork tab: reads an uploaded .docx (paragraphs, highlights) or fillable PDF (field values, via `window.FillKit` from `fill.js`) and lists Tongue and Quill corrections and suggestions. Rule-based, in the browser. The smoke test requires the site's own exported examples to produce 0 corrections. |
 | `feedback.js`, `site-config.js` | Feedback sends a prefilled GitHub issue (repo set in `site-config.js`). Set `feedbackEmail` there to show an email button. |
 | `download.js` | `window.saveFile(blob, name)`: a normal browser download, or the host's save dialog inside a claude.ai preview. |
+| `safety.js` | `window.Safe`: download protection. Built-in forms, the letterhead template and images are checked against `asset-hashes.js` before use (`fetchVerified`, `verifyAsset`). Uploaded PDFs (`cleanPdf`: scripts, auto-run and submit actions, attachments) and Word files (`cleanDocx`: macros, ActiveX, embedded objects, outside templates) are cleaned before download; built-in forms keep their official scripts. Patch uploads must really be PNG or JPEG. `saveFile` limits download names to plain characters and .pdf or .docx. |
+| `asset-hashes.js` | Generated SHA-256 fingerprints of bundled files. Regenerate with `python tests/update_hashes.py` after adding or replacing any form, the template or an image; the smoke test fails if it is out of date. |
 | `theme.js` | Auto, Light and Dark switch; Auto follows the device live. Saved as `cadet-theme`. |
 | `assets/mfr-template.docx` | Letterhead template (Department of War seal, CS-11 patch). The export replaces the body and swaps the squadron number (the text ` 11` in `word/header3.xml`) and the patch. |
 | `assets/mfr-template.docx.b64.txt` | Base64 copy of the template, used when a host will not serve .docx files. Regenerate it whenever the template changes: `base64 -w0 assets/mfr-template.docx > assets/mfr-template.docx.b64.txt`. |
@@ -66,6 +68,8 @@ A free, public, unofficial website that helps U.S. Air Force Academy cadets writ
 - **Regex edits to CSS:** a find-and-replace on `prop: value` once matched selectors like `li::before` and `.btn:hover` and broke 19 rules. Change declarations inside `{ }` only.
 - **JSZip:** pass `{ createFolders: false }` to `zip.file()`, or the .docx gains folder entries that break cloud-hosted Word.
 - **The memorandum preview is approximate.** The .docx export is the source of truth for spacing. Keep the preview paper white in both themes.
+- **Content Security Policy:** no inline `<script>`, `onclick=` or `eval`. Put code in a .js file. Playwright's `wait_for_function` uses eval, so the smoke test uses its own `wait_js` helper.
+- **Replacing a bundled file** (form, template, seal, patch) without running `python tests/update_hashes.py` makes the site refuse it.
 - **Contrast:** text needs 4.5:1, and borders, focus rings and progress bars need 3:1, in both themes. Touch targets are 44 px on phones and tablets (`pointer: coarse`).
 
 ## Status and open items (23 November 2026)

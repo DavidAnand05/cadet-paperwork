@@ -142,11 +142,12 @@
     // to a base64 text copy of the same template.
     let zip;
     const res = await fetch(templateUrl).catch(() => null);
-    if (res && res.ok) zip = await JSZip.loadAsync(await res.arrayBuffer());
+    if (res && res.ok) zip = await JSZip.loadAsync(await window.Safe.verifyAsset(templateUrl, await res.arrayBuffer()));
     else {
       const alt = await fetch(templateUrl + ".b64.txt").catch(() => null);
       if (!alt || !alt.ok) throw new Error("The site could not load the letterhead template.");
-      zip = await JSZip.loadAsync((await alt.text()).trim(), { base64: true });
+      const raw = Uint8Array.from(atob((await alt.text()).trim()), c => c.charCodeAt(0));
+      zip = await JSZip.loadAsync(await window.Safe.verifyAsset(templateUrl, raw.buffer));
     }
 
     // Body
@@ -221,9 +222,7 @@
   }
 
   async function fetchBytes(url) {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("The site could not load " + url + ".");
-    return r.arrayBuffer();
+    return window.Safe.fetchVerified(url);
   }
 
   async function exportPdf(state, patch) {

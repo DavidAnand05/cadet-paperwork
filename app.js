@@ -203,7 +203,10 @@
   }));
   $("#patchFile").addEventListener("change", async e => {
     const f = e.target.files[0]; if (!f) return;
-    patchUpload = { bytes: await f.arrayBuffer(), type: f.type, url: URL.createObjectURL(f), name: f.name };
+    const bytes = await f.arrayBuffer(), type = window.Safe.imageType(bytes);
+    e.target.value = "";
+    if (!type) { $("#patchHint").textContent = "That file is not a PNG or JPEG image. Choose a PNG or JPEG of your squadron patch."; return; }
+    patchUpload = { bytes, type, url: URL.createObjectURL(new Blob([bytes], { type })), name: f.name };
     renderSmall(); renderPreview();
   });
 

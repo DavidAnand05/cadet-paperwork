@@ -3,6 +3,8 @@
 (function () {
   "use strict";
   window.saveFile = async function (blob, filename) {
+    filename = window.Safe.safeName(filename, blob);
+    blob = window.Safe.safeBlob(blob, filename);
     if (window.claude && typeof window.claude.use === "function") {
       const dl = await window.claude.use("downloads");
       if (dl) {

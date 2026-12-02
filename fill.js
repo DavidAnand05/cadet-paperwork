@@ -136,10 +136,9 @@
     const my = ++loadToken;
     status("Loading " + f.label.replace(/^\d+\.\s*/, "").replace(/^Load the /, "the ") + "...");
     try {
-      const res = await fetch(f.url);
-      if (!res.ok) throw new Error("the server answered " + res.status + ".");
+      const bytes = await window.Safe.fetchVerified(f.url);
       if (my !== loadToken) return;
-      await load({ name: f.name, arrayBuffer: () => res.arrayBuffer() }, { def: f.def, preset: f.preset, token: my });
+      await load({ name: f.name, arrayBuffer: async () => bytes }, { def: f.def, preset: f.preset, token: my, builtin: true });
     } catch (err) { status("The site could not load the form: " + err.message + " Reload the page and try again."); }
   }
 
@@ -163,7 +162,7 @@
       }
       if (my !== loadToken) return;
       const def = opts.def ? DEFS[opts.def] : detectDef(raw);
-      current = { kind, name: file.name, bytes, def, items: buildItems(raw, def) };
+      current = { kind, name: file.name, bytes, def, builtin: !!opts.builtin, items: buildItems(raw, def) };
       if (kind === "acro" && boxes) window.FormPreview.show(bytes, boxes).then(() => { if (current && current.bytes === bytes) syncPreview(); });
       else if (kind === "xfa") window.FormPreview.showXfa(bytes, boxes).then(() => { if (current && current.bytes === bytes) syncPreview(); });
       else window.FormPreview.message("Word templates fill without a preview. Your download keeps the template's layout.");
@@ -407,6 +406,8 @@
   const winAnsiSafe = t => String(t).replace(/[‐-‒]/g, "-").replace(/[^\x00-\xFF–—‘’“”•…€]/g, "");
   async function fillPdf() {
     const pdf = await P.PDFDocument.load(current.bytes, { ignoreEncryption: true });
+    // Uploaded files may carry scripts or hidden attachments; built-in forms were verified on load.
+    if (!current.builtin) window.Safe.cleanPdf(pdf);
     if (current.kind === "xfa") {
       const ds = xfaDatasets(pdf);
       const { doc, out } = xfaLeaves(ds.text);
@@ -608,6 +609,7 @@
       if (!xml.startsWith("<?xml")) xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + xml;
       zip.file(part.name, xml, { createFolders: false });
     });
+    if (!current.builtin) await window.Safe.cleanDocx(zip);
     return zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
   }
 
