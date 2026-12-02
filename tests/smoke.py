@@ -337,7 +337,7 @@ async def run_counts(browser, label):
     async def site(route):
         path = route.request.url.split("cadet.test/", 1)[1].split("?")[0] or "index.html"
         body = open(os.path.join(ROOT, path), "rb").read()
-        if path == "site-config.js": body = body.replace(b'goatcounter: ""', b'goatcounter: "smoketest"')
+        if path == "site-config.js": body = re.sub(rb'goatcounter: "[^"]*"', b'goatcounter: "smoketest"', body)
         if path == "index.html": body = re.sub(rb"https://[a-z0-9-]+\.goatcounter\.com", b"https://smoketest.goatcounter.com", body)
         await route.fulfill(body=body, content_type={"html": "text/html", "js": "text/javascript", "css": "text/css"}.get(path.rsplit(".", 1)[-1]))
     async def counter(route):
